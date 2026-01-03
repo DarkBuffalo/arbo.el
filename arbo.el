@@ -12,7 +12,6 @@
 
 ;;; Code:
 
-;;; arbo.el --- Générateur d’arborescence avec interface widget -*- lexical-binding: t; -*-
 
 (require 'widget)
 (require 'wid-edit)
@@ -28,16 +27,23 @@
   "Répertoire contenant les fichiers de structure indentés par tabulations."
   :type 'directory)
 
+;; État
 (defvar arbo--base-path "")
 (defvar arbo--initials "")
 (defvar arbo--subject "")
 (defvar arbo--structure-file "")
 
+;; Widgets
+(defvar arbo--base-path-widget nil)
+(defvar arbo--initials-widget nil)
+(defvar arbo--subject-widget nil)
+(defvar arbo--structure-widget nil)
+
 ;;; Parsing du fichier à tabulations
 
 (defun arbo--parse-tab-tree (file)
   "Parse FILE indenté par tabulations.
-Retourne une liste (LEVEL NAME)."
+Retourne une liste de (LEVEL NAME)."
   (with-temp-buffer
     (insert-file-contents file)
     (let (result)
@@ -53,17 +59,31 @@ Retourne une liste (LEVEL NAME)."
 (defun arbo--generate-tree (entries base-dir)
   "Génère une arborescence à partir de ENTRIES dans BASE-DIR."
   (let ((stack '()))
-    (dolist (e entries)
-      (pcase-let ((`(,level ,name) e))
+    (dolist (entry entries)
+      (pcase-let ((`(,level ,name) entry))
         (setq stack (seq-take stack level))
         (let* ((parent (or (car (last stack)) base-dir))
                (dir (expand-file-name name parent)))
           (make-directory dir t)
           (setq stack (append stack (list dir))))))))
 
+;;; Action principale
+
 (defun arbo-generate ()
-  "Valide les champs et génère l’arborescence."
+  "Valide les champs et génère l’arborescence.
+Les valeurs sont relues directement depuis les widgets."
   (interactive)
+
+  ;; Synchronisation depuis les widgets
+  (when arbo--base-path-widget
+    (setq arbo--base-path (string-trim (widget-value arbo--base-path-widget))))
+  (when arbo--initials-widget
+    (setq arbo--initials (string-trim (widget-value arbo--initials-widget))))
+  (when arbo--subject-widget
+    (setq arbo--subject (string-trim (widget-value arbo--subject-widget))))
+  (when arbo--structure-widget
+    (setq arbo--structure-file (string-trim (widget-value arbo--structure-widget))))
+
   (unless (and (file-directory-p arbo--base-path)
                (file-exists-p arbo--structure-file)
                (not (string-empty-p arbo--initials))
@@ -78,71 +98,70 @@ Retourne une liste (LEVEL NAME)."
      root-dir)
     (message "Arborescence générée avec succès.")))
 
-;;;; Interface Widget
+;;; Interface Widget (corrigée)
 ;;;###autoload
 (defun arbo-ui ()
-  "Interface graphique du générateur ArboBE."
+  "Interface graphique du générateur Arbo."
   (interactive)
-  (let ((buf (get-buffer-create "*ArboBE*")))
+  (let ((buf (get-buffer-create "*Arbo*")))
+    (pop-to-buffer buf)
     (with-current-buffer buf
       (kill-all-local-variables)
       (let ((inhibit-read-only t))
         (erase-buffer))
-
       (remove-overlays)
-      (widget-insert "ArboBE — Générateur d’arborescence\n\n")
+
+      (widget-insert "Arbo — Générateur d’arborescence\n\n")
 
       ;; Dossier de base
       (widget-insert "Dossier de base :\n")
-      (widget-create 'editable-field
-                     :size 50
-                     :format "%v\n"
-                     arbo--base-path
-                     :notify (lambda (w &rest _)
-                               (setq arbo--base-path (widget-value w))))
+      (setq arbo--base-path-widget
+            (widget-create 'editable-field
+                           :size 50
+                           :format "%v\n"
+                           arbo--base-path))
       (widget-create 'push-button
-                     :notify (lambda (&rest _)
-                               (setq arbo--base-path
-                                     (read-directory-name "Dossier de base : "))
-                               (arbo-ui))
+                     :notify
+                     (lambda (&rest _)
+                       (setq arbo--base-path
+                             (read-directory-name "Dossier de base : "))
+                       (widget-value-set arbo--base-path-widget arbo--base-path))
                      "Parcourir")
       (widget-insert "\n\n")
 
       ;; Initiales
       (widget-insert "Initiales :\n")
-      (widget-create 'editable-field
-                     :size 20
-                     :format "%v\n"
-                     arbo--initials
-                     :notify (lambda (w &rest _)
-                               (setq arbo--initials (widget-value w))))
+      (setq arbo--initials-widget
+            (widget-create 'editable-field
+                           :size 20
+                           :format "%v\n"
+                           arbo--initials))
       (widget-insert "\n")
 
       ;; Sujet
       (widget-insert "Sujet :\n")
-      (widget-create 'editable-field
-                     :size 30
-                     :format "%v\n"
-                     arbo--subject
-                     :notify (lambda (w &rest _)
-                               (setq arbo--subject (widget-value w))))
+      (setq arbo--subject-widget
+            (widget-create 'editable-field
+                           :size 30
+                           :format "%v\n"
+                           arbo--subject))
       (widget-insert "\n")
 
       ;; Fichier de structure
       (widget-insert "Fichier de structure :\n")
-      (widget-create 'editable-field
-                     :size 50
-                     :format "%v\n"
-                     arbo--structure-file
-                     :notify (lambda (w &rest _)
-                               (setq arbo--structure-file (widget-value w))))
+      (setq arbo--structure-widget
+            (widget-create 'editable-field
+                           :size 50
+                           :format "%v\n"
+                           arbo--structure-file))
       (widget-create 'push-button
-                     :notify (lambda (&rest _)
-                               (setq arbo--structure-file
-                                     (read-file-name
-                                      "Structure : "
-                                      arbo-structures-directory nil t))
-                               (arbo-ui))
+                     :notify
+                     (lambda (&rest _)
+                       (setq arbo--structure-file
+                             (read-file-name "Structure : "
+                                             arbo-structures-directory nil t))
+                       (widget-value-set arbo--structure-widget
+                                         arbo--structure-file))
                      "Choisir")
       (widget-insert "\n\n")
 
@@ -151,13 +170,18 @@ Retourne une liste (LEVEL NAME)."
                      :notify (lambda (&rest _) (arbo-generate))
                      "Générer l’arborescence")
 
+      ;; Navigation widgets
       (use-local-map widget-keymap)
+      (define-key widget-keymap (kbd "TAB") #'widget-forward)
+      (define-key widget-keymap (kbd "<backtab>") #'widget-backward)
+      (define-key widget-keymap (kbd "RET") #'widget-button-press)
+
+      ;; Compatibilité Meow
+      (when (bound-and-true-p meow-mode)
+        (meow-motion-mode 1))
+
       (widget-setup)
-      (goto-char (point-min))
-      (special-mode))
-    (pop-to-buffer buf)
-    (when (bound-and-true-p meow-mode)
-  (meow-insert))))
+      (goto-char (point-min)))))
 
 (provide 'arbo)
 ;;; arbo.el ends here
