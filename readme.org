@@ -1,0 +1,80 @@
+#+TITLE: arbo.el
+#+AUTHOR: DarkBuffalo
+#+LANGUAGE: en
+#+OPTIONS: toc:t num:nil
+
+* arbo.el — Graphical Project Tree Generator for Emacs
+
+=arbo.el= is an Emacs Lisp tool to quickly generate directory trees from
+simple text files, using a native Emacs graphical interface based on
+=widget=.
+
+
+* Installation
+
+
+** With =use-package=
+
+#+begin_src elisp
+  (use-package arbo
+    :load-path "/path/to/arbo"
+    :custom
+    (arbo-structures-directory "your/path/to/dir/structure/file/format"))
+#+end_src
+
+* Usage
+
+Launch the graphical interface with:
+
+#+begin_src elisp
+M-x arbo-ui
+#+end_src
+
+Steps:
+1. Select a base directory
+2. Enter initials
+3. Enter a subject
+4. Select a structure from the drop-down list
+5. Click *Generate directory tree*
+
+* Structure file format
+
+Structure files are plain text (=.txt=) files using:
+
+- **1 tab = 1 level**
+- No space-based indentation is allowed
+
+Example:
+
+#+begin_example
+src
+	controllers
+	models
+	services
+		api
+		internal
+
+tests
+docs
+#+end_example
+
+⚠️ Important:
+In Emacs, pressing =TAB= often inserts spaces instead of a tab character.
+Use =C-q TAB= or enable:
+
+#+begin_src elisp
+(setq indent-tabs-mode t)
+#+end_src
+
+* Roadmap (ideas)
+
+- Tree preview before generation
+- Major mode for structure files
+- Descriptions associated with presets
+- File generation (README, .gitignore, etc.)
+- History / persistence of recent choices
+
+
+* Contributing
+
+Suggestions, ideas, and feedback are welcome.
