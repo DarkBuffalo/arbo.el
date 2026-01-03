@@ -39,6 +39,7 @@
 (defvar arbo--initials-widget nil)
 (defvar arbo--subject-widget nil)
 (defvar arbo--structure-choice-widget nil)
+(defvar arbo--structure-description-widget nil)
 
 ;;; Utilitaires
 
@@ -47,23 +48,48 @@
   (when (file-directory-p arbo-structures-directory)
     (directory-files arbo-structures-directory t "\\.txt$")))
 
+(defun arbo--read-structure-metadata (file)
+  "Retourne un alist des métadonnées du fichier FILE."
+  (with-temp-buffer
+    (insert-file-contents file)
+    (let (meta)
+      (goto-char (point-min))
+      (while (looking-at "^#\\s-*\\([^:]+\\):\\s-*\\(.*\\)$")
+        (push (cons (match-string 1)
+                    (match-string 2))
+              meta)
+        (forward-line 1))
+      (nreverse meta))))
+
+
 ;;; Parsing du fichier à tabulations
 
 (defun arbo--parse-tab-tree (file)
   "Parse FILE indenté par tabulations.
+Ignore les lignes de métadonnées (# …).
 Retourne une liste de (LEVEL NAME)."
   (with-temp-buffer
     (insert-file-contents file)
     (let (result)
       (dolist (line (split-string (buffer-string) "\n" t))
-        (unless (string-blank-p line)
-          ;; Refuser les indentations par espaces
-          (when (string-match-p "^ +[^[:space:]]" line)
-            (user-error "Indentation invalide (utilisez TAB) : %s" line))
+        (cond
+         ;; Ignorer lignes vides
+         ((string-blank-p line) nil)
+
+         ;; Ignorer métadonnées
+         ((string-prefix-p "#" line) nil)
+
+         ;; Refuser les indentations par espaces
+         ((string-match-p "^ +[^[:space:]]" line)
+          (user-error
+           "Indentation invalide (utilisez TAB) : %s" line))
+
+         (t
           (let* ((level (length (car (split-string line "[^\t]"))))
                  (name  (string-trim-left line "\t+")))
-            (push (list level name) result))))
+            (push (list level name) result)))))
       (nreverse result))))
+
 
 ;;; Génération de l’arborescence
 
@@ -177,7 +203,11 @@ Retourne une liste de (LEVEL NAME)."
                    'menu-choice
                    :value (or arbo--structure-file (car files))
                    :notify (lambda (w &rest _)
-                             (setq arbo--structure-file (widget-value w)))
+                             (setq arbo--structure-file (widget-value w))
+                             (let* ((meta (arbo--read-structure-metadata arbo--structure-file))
+                                    (desc (or (cdr (assoc "Description" meta))
+                                              "No description available.")))
+                               (widget-value-set arbo--structure-description-widget desc)))
                    :args
                    (mapcar
                     (lambda (file)
@@ -189,6 +219,10 @@ Retourne une liste de (LEVEL NAME)."
 "))
       (widget-insert "
 ")
+
+      (setq arbo--structure-description-widget
+            (widget-create 'text
+                           :value ""))
 
       ;; Génération
       (widget-create

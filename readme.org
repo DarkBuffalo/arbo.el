@@ -1,9 +1,9 @@
-#+TITLE: arbo.el
+#+TITLE: arbo.el — Graphical Project Tree Generator for Emacs
 #+AUTHOR: DarkBuffalo
 #+LANGUAGE: en
 #+OPTIONS: toc:t num:nil
 
-* arbo.el — Graphical Project Tree Generator for Emacs
+
 
 =arbo.el= is an Emacs Lisp tool to quickly generate directory trees from
 simple text files, using a native Emacs graphical interface based on
@@ -68,11 +68,11 @@ Use =C-q TAB= or enable:
 
 * Roadmap (ideas)
 
-- Tree preview before generation
-- Major mode for structure files
-- Descriptions associated with presets
-- File generation (README, .gitignore, etc.)
-- History / persistence of recent choices
+- [ ] Tree preview before generation
+- [ ] Major mode for structure files
+- [X] Descriptions associated with presets
+- [ ] File generation (README, .gitignore, etc.)
+- [ ] History / persistence of recent choices
 
 
 * Contributing
