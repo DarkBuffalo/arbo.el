@@ -3,12 +3,21 @@
 #+LANGUAGE: en
 #+OPTIONS: toc:t num:nil
 
-
+#+begin_src
+a
+└── r
+    └── b
+        └── o
+            └── .el
+#+end_src
 
 =arbo.el= is an Emacs Lisp tool to quickly generate directory trees from
 simple text files, using a native Emacs graphical interface based on
 =widget=.
 
+#+caption: Demo
+#+attr_latex: :width 300px
+[[file:assets/demo.gif]]
 
 * Installation
 
