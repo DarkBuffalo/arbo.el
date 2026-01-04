@@ -36,6 +36,8 @@
 
 ;; Widgets
 (defvar arbo--base-path-widget nil)
+(defvar arbo--use-initials t)
+(defvar arbo--use-initials-widget nil)
 (defvar arbo--initials-widget nil)
 (defvar arbo--subject-widget nil)
 (defvar arbo--structure-choice-widget nil)
@@ -116,15 +118,20 @@ Retourne une liste de (LEVEL NAME)."
   (setq arbo--subject (string-trim (widget-value arbo--subject-widget)))
   (setq arbo--structure-file (widget-value arbo--structure-choice-widget))
 
-  (unless (and (file-directory-p arbo--base-path)
-               (stringp arbo--structure-file)
-               (file-exists-p arbo--structure-file)
-               (not (string-empty-p arbo--initials))
-               (not (string-empty-p arbo--subject)))
-    (user-error "Tous les champs doivent être remplis"))
+(unless (and
+         (file-directory-p arbo--base-path)
+         (file-exists-p arbo--structure-file)
+         (not (string-empty-p arbo--subject))
+         (or (not arbo--use-initials)
+             (not (string-empty-p arbo--initials))))
+  (user-error "Tous les champs requis doivent être remplis"))
 
-  (let* ((root-name (format "%s_%s" arbo--initials arbo--subject))
-         (root-dir  (expand-file-name root-name arbo--base-path)))
+
+  (let* ((base-name
+        (if arbo--use-initials
+            (format "%s_%s" arbo--initials arbo--subject)
+          arbo--subject))
+         (root-dir  (expand-file-name base-name arbo--base-path)))
     (make-directory root-dir t)
     (arbo--generate-tree
      (arbo--parse-tab-tree arbo--structure-file)
@@ -170,16 +177,23 @@ Retourne une liste de (LEVEL NAME)."
 ")
 
       ;; Initiales
-      (widget-insert "Initiales :
-")
+      (widget-insert "Initiales : ")
+
+      (setq arbo--use-initials-widget
+            (widget-create 'checkbox
+                           :value arbo--use-initials
+                           :notify (lambda (w &rest _)
+                                     (setq arbo--use-initials
+                                           (widget-value w)))))
+
+      (widget-insert " Utiliser\n")
+
       (setq arbo--initials-widget
             (widget-create 'editable-field
                            :size 20
-                           :format "%v
-"
+                           :format "%v\n"
                            arbo--initials))
-      (widget-insert "
-")
+
 
       ;; Sujet
       (widget-insert "Sujet :
